@@ -1,0 +1,79 @@
+databaseChangeLog:
+  # 1. Creating the custom schema
+  - changeSet:
+      id: create-schema-todo
+      author: danylo
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: CREATE SCHEMA IF NOT EXISTS todo_public;
+
+  # 2. Creating the table tasks
+  - changeSet:
+      id: create-tasks-table
+      author: danylo
+      preConditions:
+        - onFail: MARK_RAN  # If the table already exists, we marked this step is done
+          not:
+            tableExists:
+              schemaName: todo_public
+              tableName: tasks
+      changes:
+        - createTable:
+            schemaName: todo_public
+            tableName: tasks
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: TEXT
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  # 3. Filling the data (if table is empty)
+  - changeSet:
+      id: seed-initial-tasks
+      author: danylo
+      preConditions:
+        - onFail: MARK_RAN
+          rowCount:
+            schemaName: todo_public
+            tableName: tasks
+            expectedRows: 0
+      changes:
+        - insert:
+            schemaName: todo_public
+            tableName: tasks
+            columns:
+              - column: { name: title, value: "Project Setup" }
+              - column: { name: description, value: "Configure Spring Boot and Liquibase" }
+              - column: { name: status, value: "DONE" }
+              - column: { name: created_at, valueComputed: "CURRENT_TIMESTAMP" }
+        - insert:
+            schemaName: todo_public
+            tableName: tasks
+            columns:
+              - column: { name: title, value: "Database Design" }
+              - column: { name: description, value: "Create ER diagram and Liquibase scripts" }
+              - column: { name: status, value: "IN_PROGRESS" }
+              - column: { name: created_at, valueComputed: "CURRENT_TIMESTAMP" }
